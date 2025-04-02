@@ -1,0 +1,17 @@
+services:
+  deploy-hook:
+    container_name: convo-deploy-hook
+    image: convo-deploy-hook:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      tags:
+        - "convo-deploy-hook:latest"
+    ports:
+      - "4500:4500"  # Gunicorn port
+    volumes:
+      - /home/tj/convo-platform-frontend:/code  # Mount frontend code
+      - /home/tj/.ssh:/.ssh:ro  # Mount SSH keys for git operations
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped 

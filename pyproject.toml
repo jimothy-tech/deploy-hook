@@ -1,0 +1,31 @@
+[project]
+name = "convo-deploy-hook"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Timothy Newton", email = "timothy@jimothy.tech" }
+]
+dependencies = [
+    "flask>=3.1.0",
+    "paramiko>=3.5.1",
+    "scp>=0.15.0",
+    "python-dotenv>=1.1.0",
+    "gunicorn>=23.0.0",
+    "requests>=2.32.3",
+]
+readme = "README.md"
+requires-python = ">= 3.8"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.rye]
+managed = true
+dev-dependencies = []
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/convo_deploy_hook"]

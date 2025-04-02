@@ -1,0 +1,9 @@
+.venv
+.gitignore
+build_and_deploy.py
+deploy_prod.py
+.git
+gneiss_account_pass.txt
+tests
+.pytest_cache
+.deployignore
