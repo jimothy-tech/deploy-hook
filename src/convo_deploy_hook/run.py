@@ -4,6 +4,7 @@ import logging
 import requests
 from dotenv import load_dotenv
 import os
+from enum import Enum
 
 load_dotenv(override=True)
 
@@ -12,55 +13,79 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 
-@app.route('/build-convo-frontend-dev', methods=['POST'])
+class DeploymentType(Enum):
+    FRONTEND = "Frontend"
+    BACKEND = "Backend"
+
+def run_deployment(deploy_type: DeploymentType, build_command: str):
+    try:
+        # Run the command to pull code, install, and then build
+        result = subprocess.run(
+            ["sh", "-c", build_command],
+            capture_output=True,
+            text=True,
+            timeout=900  # 15 minutes timeout
+        )
+        
+        # Log any stderr as info since it might contain warnings
+        if result.stderr:
+            logger.info(f"Command stderr: {result.stderr}")
+            
+        # Manually check return code
+        if result.returncode != 0:
+            logger.error(f"Build failed with code {result.returncode}")
+            return handle_build_failure(result, deploy_type)
+        
+        return handle_build_success(result, deploy_type)
+            
+    except subprocess.TimeoutExpired:
+        logger.error("Build process timed out after 15 minutes")
+        return jsonify({
+            "error": "Build timed out",
+            "message": "The build process took longer than 15 minutes to complete"
+        }), 504
+    except Exception as e:
+        logger.error(f"Unexpected error during build: {str(e)}")
+        return jsonify({
+            "error": "Build failed",
+            "message": str(e)
+        }), 500
+
+@app.route('/deploy/build-convo-frontend-dev', methods=['POST'])
 def build_frontend():
     data = request.get_json()
     
     # Check if the branch is 'dev'
-    if data.get('ref') == 'refs/heads/dev':            
-        try:
-            # Run the command to pull code, install, and then build
-            result = subprocess.run(
-                ["sh", "-c", "cd /code && git pull origin dev && npm i && npm run build"],
-                capture_output=True,
-                text=True,
-                timeout=900  # 15 minutes timeout
-            )
-            
-            # Log any stderr as info since it might contain warnings
-            if result.stderr:
-                logger.info(f"Command stderr: {result.stderr}")
-                
-            # Manually check return code
-            if result.returncode != 0:
-                logger.error(f"Build failed with code {result.returncode}")
-                return handle_build_failure(result)
-            
-            return handle_build_success(result)
-                
-        except subprocess.TimeoutExpired:
-            logger.error("Build process timed out after 15 minutes")
-            return jsonify({
-                "error": "Build timed out",
-                "message": "The build process took longer than 15 minutes to complete"
-            }), 504
-        except Exception as e:
-            logger.error(f"Unexpected error during build: {str(e)}")
-            return jsonify({
-                "error": "Build failed",
-                "message": str(e)
-            }), 500
+    if data.get('ref') == 'refs/heads/dev':
+        return run_deployment(
+            DeploymentType.FRONTEND,
+            "cd /frontend && git checkout dev && git pull origin dev && npm i && npm run build"
+        )
             
     return jsonify({"message": "Not the dev branch"}), 400
 
-def handle_build_failure(result):
+@app.route('/deploy/build-convo-backend-dev', methods=['POST'])
+def build_backend():
+    data = request.get_json()
+    
+    # Check if the branch is 'dev'
+    if data.get('ref') == 'refs/heads/dev':
+        return run_deployment(
+            DeploymentType.BACKEND,
+            "cd /backend && git checkout dev && git pull origin dev " +
+            "&& docker-compose down && docker rmi convo-platform-backend && docker-compose up -d"
+        )
+            
+    return jsonify({"message": "Not the dev branch"}), 400
+
+def handle_build_failure(result, deploy_type: DeploymentType):
     try:
         discord_response = requests.post(
             url=DISCORD_WEBHOOK_URL,
             headers={"Content-Type": "application/json"},
             json={
                 "embeds": [{
-                    "title": "Frontend (dev) deployment failed!",
+                    "title": f"{deploy_type.value} (dev) deployment failed!",
                     "description": f"```\nError: {result.stderr}\nOutput: {result.stdout}\nExit code: {result.returncode}\n```",
                     "color": 0xFF0000
                 }]
@@ -80,14 +105,14 @@ def handle_build_failure(result):
         "exit_code": result.returncode
     }), 500
 
-def handle_build_success(result):
+def handle_build_success(result, deploy_type: DeploymentType):
     try:
         discord_response = requests.post(
             url=DISCORD_WEBHOOK_URL,
             headers={"Content-Type": "application/json"},
             json={
                 "embeds": [{
-                    "title": "Frontend (dev) deployment success!",
+                    "title": f"{deploy_type.value} (dev) deployment success!",
                     "color": 0x00FF00
                 }]
             },

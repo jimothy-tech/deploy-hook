@@ -21,7 +21,10 @@ WORKDIR /app
 COPY . .
 
 # Create mount point for frontend code
-VOLUME ["/code"]
+VOLUME ["/frontend"]
+
+# Create mount point for backend code
+VOLUME ["/backend"]
 
 #Create mount point for ssh keys
 VOLUME ["/.ssh"]
