@@ -59,7 +59,7 @@ def build_frontend():
     if data.get('ref') == 'refs/heads/dev':
         return run_deployment(
             DeploymentType.FRONTEND,
-            "cd /frontend && git checkout dev && git pull origin dev && npm i && npm run build"
+            "cd /frontend && git checkout dev && git pull origin dev && npm i && npm run build:staging"
         )
             
     return jsonify({"message": "Not the dev branch"}), 400
@@ -73,7 +73,7 @@ def build_backend():
         return run_deployment(
             DeploymentType.BACKEND,
             "cd /backend && git checkout dev && git pull origin dev " +
-            "&& docker-compose down && docker rmi convo-platform-backend && docker-compose up -d"
+            "&& docker compose down && docker compose build --no-cache && docker compose up -d && docker image prune -f"
         )
             
     return jsonify({"message": "Not the dev branch"}), 400
