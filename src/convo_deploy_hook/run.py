@@ -51,7 +51,7 @@ def run_deployment(deploy_type: DeploymentType, build_command: str):
             "message": str(e)
         }), 500
 
-@app.route('/deploy/build-convo-frontend-dev', methods=['POST'])
+@app.route('/deploy/build-convo-frontend', methods=['POST'])
 def build_frontend():
     data = request.get_json()
     
@@ -64,7 +64,7 @@ def build_frontend():
             
     return jsonify({"message": "Not the dev branch"}), 400
 
-@app.route('/deploy/build-convo-backend-dev', methods=['POST'])
+@app.route('/deploy/build-convo-backend', methods=['POST'])
 def build_backend():
     data = request.get_json()
     
