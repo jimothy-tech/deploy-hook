@@ -73,7 +73,7 @@ def build_backend():
         return run_deployment(
             DeploymentType.BACKEND,
             "cd /backend && git checkout dev && git pull origin dev " +
-            "&& docker compose down && docker compose build --no-cache && docker compose up -d && docker image prune -f"
+            "&& docker compose down && docker compose build --no-cache && docker compose up -d && docker image prune -f && docker buildx prune -f"
         )
             
     return jsonify({"message": "Not the dev branch"}), 400
